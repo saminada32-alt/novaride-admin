@@ -7,13 +7,15 @@ import { walletApi } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { useRealtimeUpdates } from '@/hooks/useRealtimeUpdates';
 import { panel } from '@/lib/panel-styles';
+import { AdminMediaImage, adminMediaSrc } from '@/components/ui/AdminMediaImage';
 
 type TopupRequest = {
     id: number;
     driverId: number;
     amount: number | string;
-    method: 'bank' | 'cash';
+    method: 'sham_cash' | 'bank' | 'cash';
     reference?: string;
+    receiptUrl?: string | null;
     note?: string;
     status: 'pending' | 'approved' | 'rejected';
     createdAt?: string;
@@ -42,6 +44,23 @@ const STATUS: Record<string, { c: string; ar: string; en: string }> = {
     approved: { c: '#22c55e', ar: 'تم الشحن', en: 'Approved' },
     rejected: { c: '#ef4444', ar: 'مرفوض', en: 'Rejected' },
 };
+
+function Receipt({ r, size, isAr }: { r: TopupRequest; size: number; isAr: boolean }) {
+    const full = adminMediaSrc(r.receiptUrl);
+    if (!full) {
+        return r.method === 'sham_cash' ? (
+            <span style={{ fontSize: 11, color: '#f59e0b' }}>
+                {isAr ? 'بدون صورة إشعار' : 'No receipt image'}
+            </span>
+        ) : null;
+    }
+    return (
+        <a href={full} target="_blank" rel="noreferrer" title={isAr ? 'اضغط لفتح الصورة كاملة' : 'Open full image'}
+            style={{ display: 'block', width: size, height: size, borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border)', flexShrink: 0 }}>
+            <AdminMediaImage path={r.receiptUrl} alt="receipt" width={size} height={size} />
+        </a>
+    );
+}
 
 export default function WalletPage() {
     const { isAr } = useI18n();
@@ -114,7 +133,9 @@ export default function WalletPage() {
     }
 
     const methodLabel = (m: string) =>
-        m === 'bank' ? (isAr ? 'تحويل بنكي' : 'Bank transfer') : (isAr ? 'كاش' : 'Cash');
+        m === 'bank' ? (isAr ? 'تحويل بنكي' : 'Bank transfer')
+            : m === 'sham_cash' ? (isAr ? 'شام كاش' : 'Sham Cash')
+                : (isAr ? 'كاش' : 'Cash');
 
     const summary = [
         {
@@ -192,6 +213,8 @@ export default function WalletPage() {
                             </p>
                         ) : pending.map((r) => (
                             <div key={r.id} style={rowStyle}>
+                                <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                                <Receipt r={r} size={84} isAr={isAr} />
                                 <div>
                                     <p style={{ fontSize: 18, fontWeight: 800, ...panel.text }}>{fmt(Number(r.amount))}</p>
                                     <p style={{ fontSize: 13, marginTop: 2, ...panel.textSecondary }}>
@@ -203,6 +226,7 @@ export default function WalletPage() {
                                         {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleString(isAr ? 'ar-SY' : 'en-GB')}` : ''}
                                     </p>
                                     {r.note && <p style={{ fontSize: 12, marginTop: 2, ...panel.textMuted }}>{r.note}</p>}
+                                </div>
                                 </div>
                                 <div style={{ display: 'flex', gap: 8 }}>
                                     <button
@@ -239,12 +263,15 @@ export default function WalletPage() {
                             const st = STATUS[r.status] ?? STATUS.pending;
                             return (
                                 <div key={r.id} style={rowStyle}>
+                                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                                    <Receipt r={r} size={48} isAr={isAr} />
                                     <div>
                                         <p style={{ fontSize: 15, fontWeight: 700, ...panel.text }}>{fmt(Number(r.amount))}</p>
                                         <p style={{ fontSize: 12, marginTop: 2, ...panel.textSecondary }}>
                                             {driverName(r.driver, r.driverId)} · {methodLabel(r.method)}
                                             {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleDateString(isAr ? 'ar-SY' : 'en-GB')}` : ''}
                                         </p>
+                                    </div>
                                     </div>
                                     <span style={{
                                         padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700,
