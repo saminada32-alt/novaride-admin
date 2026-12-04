@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { useRealtimeUpdates } from '@/hooks/useRealtimeUpdates';
 import { panel } from '@/lib/panel-styles';
 import { AdminMediaImage, adminMediaSrc } from '@/components/ui/AdminMediaImage';
+import { TopupApproveDialog } from '@/components/wallet/TopupApproveDialog';
 
 type TopupRequest = {
     id: number;
@@ -70,6 +71,7 @@ export default function WalletPage() {
     const [history, setHistory] = useState<TopupRequest[]>([]);
     const [balances, setBalances] = useState<BalanceRow[]>([]);
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [approving, setApproving] = useState<TopupRequest | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -97,25 +99,6 @@ export default function WalletPage() {
         totalBalance: balances.reduce((a, b) => a + Number(b.balance), 0),
         blocked: balances.filter((b) => Number(b.balance) <= 0).length,
     }), [pending, balances]);
-
-    async function approve(r: TopupRequest) {
-        const ok = window.confirm(
-            isAr
-                ? `تأكيد استلام ${fmt(Number(r.amount))} من ${driverName(r.driver, r.driverId)} وشحن رصيده؟`
-                : `Confirm you received ${fmt(Number(r.amount))} from ${driverName(r.driver, r.driverId)} and top up their wallet?`,
-        );
-        if (!ok) return;
-        setBusyId(r.id);
-        try {
-            await walletApi.approveTopup(r.id);
-            toast.success(isAr ? 'تم شحن رصيد السائق' : 'Driver wallet topped up');
-            load();
-        } catch {
-            toast.error(isAr ? 'فشل الاعتماد' : 'Approval failed');
-        } finally {
-            setBusyId(null);
-        }
-    }
 
     async function reject(r: TopupRequest) {
         const note = window.prompt(isAr ? 'سبب الرفض (يظهر للسائق عبر SMS)' : 'Reason for rejecting (sent to the driver by SMS)');
@@ -180,8 +163,8 @@ export default function WalletPage() {
                     fontSize: 13, lineHeight: 1.7, ...panel.textSecondary,
                 }}>
                     {isAr
-                        ? 'السائق يشحن رصيده أولاً ثم يعمل، وتُخصم عمولة 10% تلقائياً من كل رحلة. الشحن عبر شام كاش يُضاف تلقائياً. أما التحويل البنكي والكاش فيظهران هنا ليتأكد فريقك من استلام المبلغ قبل الاعتماد.'
-                        : 'Drivers top up first, then work; a 10% commission is deducted from each ride. Sham Cash top-ups are credited automatically. Bank and cash requests appear here so your team can confirm the money arrived before approving.'}
+                        ? 'السائق يشحن رصيده أولاً ثم يعمل، وتُخصم عمولة 10% تلقائياً من كل رحلة. كل طلب شحن (شام كاش أو بنك أو كاش) يظهر هنا، وعليك أن تتحقق من وصول المبلغ في حسابك وتدخل رقم العملية قبل الاعتماد — صورة الإشعار وحدها لا تكفي.'
+                        : 'Drivers top up first, then work; a 10% commission is deducted from each ride. Every top-up request (Sham Cash, bank or cash) appears here: check the money reached your account and enter the transaction number before approving — a screenshot alone is not proof.'}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14, marginBottom: 22 }}>
@@ -231,14 +214,14 @@ export default function WalletPage() {
                                 <div style={{ display: 'flex', gap: 8 }}>
                                     <button
                                         disabled={busyId === r.id}
-                                        onClick={() => approve(r)}
+                                        onClick={() => setApproving(r)}
                                         style={{
                                             padding: '9px 16px', borderRadius: 10, border: 0, cursor: 'pointer',
                                             background: '#22c55e', color: '#052e16', fontWeight: 800, fontSize: 13,
                                             opacity: busyId === r.id ? 0.6 : 1,
                                         }}
                                     >
-                                        {isAr ? 'استلمت المبلغ — اشحن' : 'Received — top up'}
+                                        {isAr ? 'تحقّق واعتمد' : 'Verify & approve'}
                                     </button>
                                     <button
                                         disabled={busyId === r.id}
@@ -309,6 +292,14 @@ export default function WalletPage() {
                     </div>
                 )}
             </div>
+            {approving && (
+                <TopupApproveDialog
+                    request={approving}
+                    driverLabel={driverName(approving.driver, approving.driverId)}
+                    onClose={() => setApproving(null)}
+                    onDone={() => { setApproving(null); load(); }}
+                />
+            )}
         </>
     );
 }

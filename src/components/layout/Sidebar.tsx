@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
-import { NAV_GROUPS } from '@/lib/nav';
+import { visibleNavGroups } from '@/lib/nav';
 import { pendingCounts, useOpsDashboard } from '@/hooks/useOpsDashboard';
 
 export function Sidebar() {
@@ -87,7 +87,7 @@ export function Sidebar() {
             </div>
 
             <nav style={{ flex: 1, padding: '14px 12px', overflowY: 'auto' }}>
-                {NAV_GROUPS.map((group) => (
+                {visibleNavGroups(user?.role).map((group) => (
                     <div key={group.id} style={{ marginBottom: '18px' }}>
                         {!compact && (
                             <p style={{

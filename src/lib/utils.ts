@@ -52,3 +52,8 @@ export function getInitials(name: string): string {
         .toUpperCase()
         .slice(0, 2);
 }
+/** Message from a failed API call (string or validation list), or the fallback. */
+export function apiErrorMessage(e: unknown, fallback: string): string {
+    const m = (e as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
+    return Array.isArray(m) ? m.join(', ') : m ?? fallback;
+}

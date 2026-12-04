@@ -17,6 +17,8 @@ export interface Admin {
     id: number;
     email: string;
     role: AdminRole;
+    isActive?: boolean;
+    mfaEnabled?: boolean;
     createdAt: string;
 }
 

@@ -272,10 +272,21 @@ export const walletApi = {
     getAllTopups: (status?: string) =>
         api.get('/wallet/topup-requests', { params: status && status !== 'all' ? { status } : {} }),
     getBalances: () => api.get('/wallet/balances'),
-    approveTopup: (id: number) =>
-        api.patch(`/wallet/topup-requests/${id}/approve`),
+    approveTopup: (id: number, data: { verified: boolean; transactionRef?: string; receivedAmount?: number }) =>
+        api.patch(`/wallet/topup-requests/${id}/approve`, data),
+    getReceivingAccounts: () => api.get('/wallet/receiving-accounts'),
     rejectTopup: (id: number, note?: string) =>
         api.patch(`/wallet/topup-requests/${id}/reject`, { note }),
+};
+
+export const adminTeamApi = {
+    list: () => api.get('/admin'),
+    create: (data: { email: string; password: string; role: string }) => api.post('/admin/register', data),
+    setRole: (id: number, role: string) => api.patch(`/admin/${id}/role`, { role }),
+    setActive: (id: number, isActive: boolean) => api.patch(`/admin/${id}/active`, { isActive }),
+    resetPassword: (id: number, newPassword: string) => api.post(`/admin/${id}/reset-password`, { newPassword }),
+    resetMfa: (id: number) => api.post(`/admin/${id}/reset-mfa`),
+    permissions: () => api.get('/admin/permissions'),
 };
 
 export const adminSettingsApi = {
@@ -425,6 +436,9 @@ export const payoutsApi = {
     getPending: () => api.get('/ops/payouts/pending'),
     getAll: () => api.get('/ops/payouts'),
     getBalances: () => api.get('/ops/payouts/balances'),
+    getReconciliation: () => api.get('/ops/payouts/reconciliation'),
+    adjustBalance: (driverId: number, data: { amount: number; reason: string }) =>
+        api.post(`/ops/payouts/balances/${driverId}/adjust`, data),
     approve: (id: number) => api.patch(`/ops/payouts/${id}/approve`),
     reject: (id: number, reason?: string) =>
         api.patch(`/ops/payouts/${id}/reject`, { note: reason }),

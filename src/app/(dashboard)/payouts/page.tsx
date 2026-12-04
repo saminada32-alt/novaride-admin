@@ -6,14 +6,16 @@ import { Header } from '@/components/layout/Header';
 import { payoutsApi } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { ReconciliationTab } from '@/components/payouts/ReconciliationTab';
 
 export default function PayoutsPage() {
     const { isAr } = useI18n();
-    const [tab, setTab] = useState<'pending' | 'all' | 'balances'>('pending');
+    const [tab, setTab] = useState<'pending' | 'all' | 'balances' | 'reconcile'>('pending');
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
+        if (tab === 'reconcile') { setLoading(false); return; }
         setLoading(true);
         try {
             const res = tab === 'pending'
@@ -57,18 +59,18 @@ export default function PayoutsPage() {
             <Header title={isAr ? 'المدفوعات للسائقين' : 'Payouts'} />
             <div style={{ padding: '28px 32px', maxWidth: 1200, margin: '0 auto' }}>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-                    {(['pending', 'all', 'balances'] as const).map((t) => (
+                    {(['pending', 'all', 'balances', 'reconcile'] as const).map((t) => (
                         <button key={t} onClick={() => setTab(t)} style={{
                             padding: '6px 14px', borderRadius: 20, border: 'none', cursor: 'pointer',
                             background: tab === t ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)',
                             color: tab === t ? '#818cf8' : '#71717a', fontSize: 13,
                         }}>
-                            {t === 'pending' ? (isAr ? 'معلّقة' : 'Pending') : t === 'all' ? (isAr ? 'الكل' : 'All') : (isAr ? 'الأرصدة' : 'Balances')}
+                            {t === 'pending' ? (isAr ? 'معلّقة' : 'Pending') : t === 'all' ? (isAr ? 'الكل' : 'All') : t === 'balances' ? (isAr ? 'الأرصدة' : 'Balances') : (isAr ? 'تسوية الأرصدة' : 'Reconciliation')}
                         </button>
                     ))}
                 </div>
 
-                {loading ? <p style={{ color: '#71717a' }}>Loading...</p> : (
+                {tab === 'reconcile' ? <ReconciliationTab /> : loading ? <p style={{ color: '#71717a' }}>Loading...</p> : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                         <thead>
                             <tr style={{ color: '#71717a' }}>

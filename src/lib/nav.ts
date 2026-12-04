@@ -1,3 +1,5 @@
+import type { AdminRole } from './types';
+
 /** Single source of truth for the sidebar and every page's header description. */
 
 export type BadgeKey =
@@ -14,6 +16,8 @@ export interface NavItem {
     descAr: string;
     descEn: string;
     badge?: BadgeKey;
+    /** Who sees this page; omitted = every admin role. Mirrors what the API enforces. */
+    roles?: AdminRole[];
 }
 
 export interface NavGroup {
@@ -88,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/documents',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'مستندات السائقين',
                 en: 'Driver Documents',
                 descAr: 'مراجعة الهوية والرخصة وصور السيارة',
@@ -116,6 +121,7 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
             {
                 href: '/wallet',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'محفظة السائقين',
                 en: 'Driver Wallet',
                 descAr: 'اعتماد طلبات شحن الرصيد (بنك/كاش) ومتابعة رصيد كل سائق',
@@ -124,6 +130,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/sham-cash-queue',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'تأكيد مدفوعات الرحلات',
                 en: 'Ride Payments',
                 descAr: 'رحلات دُفعت عبر شام كاش وبانتظار تأكيدك',
@@ -132,6 +139,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/payouts',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'سحب أرباح السائقين',
                 en: 'Driver Payouts',
                 descAr: 'طلبات السائقين بسحب أرباحهم المكتسبة',
@@ -140,6 +148,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/earnings',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'الأرباح',
                 en: 'Earnings',
                 descAr: 'أرباح السائقين وعمولة المنصة',
@@ -147,6 +156,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/finance',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'المالية والتسويات',
                 en: 'Finance',
                 descAr: 'مطابقة المدفوعات والسجل المحاسبي',
@@ -154,6 +164,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/pricing',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'التسعير',
                 en: 'Pricing',
                 descAr: 'أسعار الرحلات والمناطق وأوقات الذروة',
@@ -183,6 +194,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/fraud',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'مكافحة الاحتيال',
                 en: 'Fraud Desk',
                 descAr: 'عمليات مشبوهة رُصدت تلقائياً',
@@ -190,6 +202,7 @@ export const NAV_GROUPS: NavGroup[] = [
             },
             {
                 href: '/privacy-dsr',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'طلبات الخصوصية',
                 en: 'Privacy Requests',
                 descAr: 'طلبات المستخدمين بتصدير بياناتهم أو حذفها',
@@ -204,6 +217,7 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
             {
                 href: '/promotions',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'العروض والخصومات',
                 en: 'Promotions',
                 descAr: 'أكواد الخصم والحملات الترويجية',
@@ -218,10 +232,19 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [
             {
                 href: '/audit',
+                roles: ['SUPERADMIN', 'ADMIN'],
                 ar: 'سجل التدقيق',
                 en: 'Audit Log',
                 descAr: 'من فعل ماذا ومتى داخل لوحة الإدارة',
                 descEn: 'Who did what, and when, inside the admin panel',
+            },
+            {
+                href: '/team',
+                roles: ['SUPERADMIN'],
+                ar: 'الفريق والصلاحيات',
+                en: 'Team & Roles',
+                descAr: 'من يستطيع الدخول للوحة وماذا يستطيع أن يفعل',
+                descEn: 'Who can sign in to the panel and what they can do',
             },
             {
                 href: '/settings',
@@ -244,4 +267,14 @@ export function findNavMeta(pathname: string) {
         }
     }
     return null;
+}
+
+/** The groups (and items) a given admin role should see; empty groups are dropped. */
+export function visibleNavGroups(role?: AdminRole | string | null): NavGroup[] {
+    return NAV_GROUPS
+        .map((g) => ({
+            ...g,
+            items: g.items.filter((i) => !i.roles || (!!role && (i.roles as string[]).includes(role))),
+        }))
+        .filter((g) => g.items.length > 0);
 }
