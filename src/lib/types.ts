@@ -84,6 +84,7 @@ export interface Ride {
     dropoffAddress?: string;
     estimatedDistanceKm: number;
     estimatedFare: number;
+    finalFare?: number | null;
     originalFare?: number;
     discountAmount?: number;
     promoCode?: string;

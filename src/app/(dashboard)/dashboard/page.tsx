@@ -410,7 +410,7 @@ export default function DashboardPage() {
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                             <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-1)' }}>
-                                                {formatCurrency(ride.estimatedFare)}
+                                                {formatCurrency(ride.finalFare ?? ride.estimatedFare)}
                                             </span>
                                             <span style={{
                                                 fontSize: '10px', fontWeight: '500', padding: '2px 7px',

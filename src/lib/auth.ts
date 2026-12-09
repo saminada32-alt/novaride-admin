@@ -1,22 +1,14 @@
-import Cookies from 'js-cookie';
 import type { Admin } from './types';
 
-const TOKEN_KEY = 'nr_admin_token';
 const USER_KEY = 'nr_admin_user';
 
+/**
+ * The session token lives only in the httpOnly cookie set by /api/auth/login,
+ * so page scripts cannot read it (the API proxy attaches it server-side). The
+ * browser only remembers who signed in. Looking for the token here sent every
+ * successful login straight back to the login screen.
+ */
 export const auth = {
-    setToken(token: string) {
-        Cookies.set(TOKEN_KEY, token, {
-            expires: 0.5,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
-        });
-    },
-
-    getToken(): string | null {
-        return Cookies.get(TOKEN_KEY) ?? null;
-    },
-
     setUser(user: Admin) {
         if (typeof window !== 'undefined') {
             localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -30,13 +22,14 @@ export const auth = {
     },
 
     clear() {
-        Cookies.remove(TOKEN_KEY);
-        if (typeof window !== 'undefined') {
-            localStorage.removeItem(USER_KEY);
-        }
+        if (typeof window === 'undefined') return;
+        localStorage.removeItem(USER_KEY);
+        // Only the server can delete an httpOnly cookie. keepalive lets the
+        // request finish even though the page navigates away right after.
+        void fetch('/api/auth/logout', { method: 'POST', keepalive: true }).catch(() => {});
     },
 
     isLoggedIn(): boolean {
-        return !!this.getToken();
+        return this.getUser() !== null;
     },
 };

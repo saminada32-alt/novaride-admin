@@ -13,11 +13,35 @@ export default function PassengerDetailPage() {
     const id = Number(params.id);
     const [p, setP] = useState<any>(null);
     const { isAr } = useI18n();
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState<string | null>(null);
 
     useEffect(() => {
         if (!id) return;
         passengersApi.getOne(id).then((res) => setP(res.data)).catch(() => setP(null));
     }, [id]);
+
+    const forgive = async () => {
+        const debt = Math.max(0, -Number(p?.walletBalance ?? 0));
+        const ok = window.confirm(
+            isAr
+                ? `سيتم شطب دَين الراكب (${formatCurrency(debt)}) نهائياً. هل أنت متأكد؟`
+                : `Write off this rider's debt (${formatCurrency(debt)}) permanently? Continue?`,
+        );
+        if (!ok) return;
+        setBusy(true);
+        setMsg(null);
+        try {
+            await passengersApi.forgiveDebt(id);
+            const res = await passengersApi.getOne(id);
+            setP(res.data);
+            setMsg(isAr ? 'تم شطب الدَين' : 'Debt written off');
+        } catch (e: any) {
+            setMsg(e?.response?.data?.message ?? (isAr ? 'تعذّر الشطب' : 'Could not write off'));
+        } finally {
+            setBusy(false);
+        }
+    };
 
     if (!p) {
         return (
@@ -67,7 +91,7 @@ export default function PassengerDetailPage() {
                     <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
                         {[
                             [isAr ? 'الرحلات' : 'Rides', p.rides?.length ?? 0],
-                            [isAr ? 'المحفظة' : 'Wallet', `$${Number(p.walletBalance ?? 0).toFixed(2)}`],
+                            [isAr ? 'المحفظة' : 'Wallet', formatCurrency(Number(p.walletBalance ?? 0))],
                         ].map(([label, val]) => (
                             <div key={label as string} style={{
                                 textAlign: 'center', padding: '10px 16px',
@@ -79,6 +103,41 @@ export default function PassengerDetailPage() {
                         ))}
                     </div>
                 </div>
+
+                {Number(p.walletBalance ?? 0) < 0 && (
+                    <div style={{
+                        marginTop: 16, padding: 16,
+                        background: 'rgba(239,68,68,0.06)',
+                        border: '1px solid rgba(239,68,68,0.25)',
+                        borderRadius: 16,
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                    }}>
+                        <div>
+                            <p style={{ fontSize: 13, fontWeight: 700, color: '#f87171', margin: 0 }}>
+                                {isAr ? 'دَين رسوم إلغاء غير مسدَّد' : 'Unpaid cancellation debt'}: {formatCurrency(-Number(p.walletBalance))}
+                            </p>
+                            <p style={{ fontSize: 11, color: '#a1a1aa', margin: '4px 0 0' }}>
+                                {isAr
+                                    ? 'يُضاف تلقائياً إلى الرحلة التالية. الشطب يلغيه نهائياً ويُسجَّل في الدفتر.'
+                                    : "Added to the rider's next ride automatically. Writing it off clears it for good and is booked in the ledger."}
+                            </p>
+                        </div>
+                        <button
+                            onClick={forgive}
+                            disabled={busy}
+                            style={{
+                                padding: '8px 14px', borderRadius: 10, border: '1px solid rgba(239,68,68,0.4)',
+                                background: 'rgba(239,68,68,0.12)', color: '#f87171',
+                                fontSize: 12, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
+                            }}
+                        >
+                            {isAr ? 'شطب الدَين' : 'Write off debt'}
+                        </button>
+                    </div>
+                )}
+                {msg && (
+                    <p style={{ fontSize: 12, color: '#fbbf24', marginTop: 12 }}>{msg}</p>
+                )}
 
                 <div style={{
                     marginTop: 16, padding: 20,
@@ -127,7 +186,7 @@ export default function PassengerDetailPage() {
                                     color: r.status === 'COMPLETED' ? '#4ade80' : '#fbbf24',
                                 }}>{r.status}</span>
                                 <span style={{ color: '#4ade80', fontWeight: 700 }}>
-                                    {formatCurrency(Number(r.estimatedFare ?? 0))}
+                                    {formatCurrency(Number(r.finalFare ?? r.estimatedFare ?? 0))}
                                 </span>
                                 <span style={{ fontSize: 11, color: '#71717a' }}>
                                     {new Date(r.createdAt).toLocaleDateString(isAr ? 'ar-SY' : 'en-US')}

@@ -45,7 +45,7 @@ export function ridesToCSV(rides: any[]) {
         Passenger: r.passenger?.phone ?? '',
         Driver: r.driver?.phone ?? '',
         Status: r.status,
-        'Fare (SYP)': r.estimatedFare,
+        'Fare (SYP)': r.finalFare ?? r.estimatedFare,
         'Original Fare (SYP)': r.originalFare ?? '',
         'Discount (SYP)': r.discountAmount ?? '',
         'Promo Code': r.promoCode ?? '',

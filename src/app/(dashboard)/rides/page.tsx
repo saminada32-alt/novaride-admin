@@ -235,7 +235,7 @@ export default function RidesPage() {
                                     </span>
                                     <div>
                                         <span style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-                                            {formatCurrency(r.estimatedFare)}
+                                            {formatCurrency(r.finalFare ?? r.estimatedFare)}
                                         </span>
                                         {r.promoCode && r.discountAmount != null && r.discountAmount > 0 && (
                                             <p style={{ fontSize: '10px', color: '#71717a', margin: '2px 0 0', textDecoration: 'line-through' }}>

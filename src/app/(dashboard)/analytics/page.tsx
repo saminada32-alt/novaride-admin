@@ -4,11 +4,8 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { Header } from '@/components/layout/Header';
 import { AnalyticsChart } from '@/components/charts/AnalyticsChart';
-import { driversApi, ridesApi } from '@/lib/api';
+import { analyticsApi } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
-
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function AnalyticsPage() {
     const { t, isAr } = useI18n();
@@ -16,83 +13,10 @@ export default function AnalyticsPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        async function load() {
-            try {
-                const [driversRes, ridesRes] = await Promise.all([
-                    driversApi.getAll(),
-                    ridesApi.getAll({ limit: 500 }),
-                ]);
-
-                const drivers = driversRes.data;
-                const rides: any[] = Array.isArray(ridesRes.data) ? ridesRes.data : ridesRes.data?.data ?? [];
-
-                // Rides by day of week
-                const byDay = DAYS.map((label, i) => ({
-                    label,
-                    value: rides.filter(r => new Date(r.createdAt).getDay() === (i + 1) % 7).length,
-                    value2: rides.filter(r =>
-                        new Date(r.createdAt).getDay() === (i + 1) % 7 &&
-                        r.status === 'COMPLETED'
-                    ).length,
-                }));
-
-                // Rides by status
-                const statusGroups = [
-                    { label: 'Completed', value: rides.filter(r => r.status === 'COMPLETED').length },
-                    { label: 'Cancelled', value: rides.filter(r => r.status === 'CANCELLED').length },
-                    { label: 'No Driver', value: rides.filter(r => r.status === 'NO_DRIVER_FOUND').length },
-                    { label: 'Active', value: rides.filter(r => ['SEARCHING', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVED', 'PASSENGER_ONBOARD', 'TRIP_STARTED'].includes(r.status)).length },
-                ];
-
-                // Revenue by month (last 6)
-                const now = new Date();
-                const byMonth = Array.from({ length: 6 }, (_, i) => {
-                    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-                    const m = d.getMonth();
-                    const y = d.getFullYear();
-                    const monthRides = rides.filter(r => {
-                        const rd = new Date(r.createdAt);
-                        return rd.getMonth() === m && rd.getFullYear() === y && r.status === 'COMPLETED';
-                    });
-                    return {
-                        label: MONTHS[m],
-                        value: Math.round(monthRides.reduce((s: number, r: any) => s + (r.estimatedFare ?? 0), 0)),
-                        value2: monthRides.length,
-                    };
-                });
-
-                // Driver growth by month
-                const driverGrowth = Array.from({ length: 6 }, (_, i) => {
-                    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-                    const m = d.getMonth();
-                    const y = d.getFullYear();
-                    return {
-                        label: MONTHS[m],
-                        value: drivers.filter((dr: any) => {
-                            const cd = new Date(dr.createdAt);
-                            return cd.getMonth() === m && cd.getFullYear() === y;
-                        }).length,
-                    };
-                });
-
-                setStats({
-                    totalRevenue: rides.filter(r => r.status === 'COMPLETED').reduce((s: number, r: any) => s + r.estimatedFare, 0),
-                    avgFare: rides.length ? rides.reduce((s: number, r: any) => s + r.estimatedFare, 0) / rides.length : 0,
-                    completionRate: rides.length ? Math.round((rides.filter(r => r.status === 'COMPLETED').length / rides.length) * 100) : 0,
-                    totalDrivers: drivers.length,
-                    approvedDrivers: drivers.filter((d: any) => d.isApproved).length,
-                    byDay,
-                    statusGroups,
-                    byMonth,
-                    driverGrowth,
-                });
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setLoading(false);
-            }
-        }
-        load();
+        analyticsApi.summary()
+            .then((res) => setStats(res.data))
+            .catch((e) => console.error(e))
+            .finally(() => setLoading(false));
     }, []);
 
     if (loading) return (
@@ -183,7 +107,7 @@ export default function AnalyticsPage() {
                         data={stats?.byMonth ?? []}
                         color="#22c55e"
                         color2="#6366f1"
-                        legend1={isAr ? 'الإيرادات' : 'Revenue ($)'}
+                        legend1={isAr ? 'الإيرادات' : 'Revenue (SYP)'}
                         legend2={isAr ? 'الرحلات' : 'Rides'}
                         height={180}
                     />

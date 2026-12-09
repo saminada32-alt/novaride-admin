@@ -15,12 +15,6 @@ const createClient = (): AxiosInstance => {
         headers: { 'Content-Type': 'application/json' },
     });
 
-    client.interceptors.request.use((config) => {
-        const token = auth.getToken();
-        if (token) config.headers.Authorization = `Bearer ${token}`;
-        return config;
-    });
-
     client.interceptors.response.use(
         (res) => res,
         async (err) => {
@@ -86,6 +80,11 @@ export const ridesApi = {
     getAdminDetail: (id: number) => api.get(`/rides/${id}/admin`),
     confirmPayment: (rideId: number) =>
         api.patch(`/rides/${rideId}/payment/confirm`),
+};
+
+export const analyticsApi = {
+    /** All-time totals computed by the database over every ride. */
+    summary: () => api.get('/analytics/summary'),
 };
 
 export const earningsApi = {
@@ -257,6 +256,7 @@ export const passengersApi = {
         api.get('/passengers', { params }),
     getOne: (id: number) => api.get(`/passengers/${id}`),
     toggleBlock: (id: number) => api.patch(`/passengers/${id}/block`),
+    forgiveDebt: (id: number) => api.patch(`/passengers/${id}/forgive-debt`),
 };
 
 export const complaintsApi = {

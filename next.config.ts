@@ -6,7 +6,7 @@ const isDev = process.env.NODE_ENV !== 'production';
 
 /** In dev, allow browser calls to the local Nest API (http://localhost:3000). */
 const connectSrc = isDev
-  ? "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:*;"
+  ? "connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*;"
   : "connect-src 'self' https: wss:;";
 
 const nextConfig: NextConfig = {

@@ -19,7 +19,16 @@ export default function LoginPage() {
 
     // ─── إذا مسجّل دخول رح مباشرة ────────────────────────────
     useEffect(() => {
-        if (auth.isLoggedIn()) router.replace('/dashboard');
+        if (!auth.isLoggedIn()) return;
+        // The cookie may have expired while the browser still remembers the
+        // user; trusting that alone would bounce between here and the dashboard.
+        fetch('/api/auth/session', { cache: 'no-store' })
+            .then((r) => r.json())
+            .then((s) => {
+                if (s.authenticated) router.replace('/dashboard');
+                else auth.clear();
+            })
+            .catch(() => {});
     }, [router]);
 
     async function handleSubmit(e: React.FormEvent) {
@@ -33,7 +42,6 @@ export default function LoginPage() {
                 toast.message('Enter your authenticator code');
                 return;
             }
-            auth.setToken(res.data.access_token);
             auth.setUser(res.data.admin);
             toast.success('Welcome back!');
             router.replace('/dashboard');
