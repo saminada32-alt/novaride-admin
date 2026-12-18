@@ -38,6 +38,8 @@ export interface Driver {
     isAvailable: boolean;
     isApproved: boolean;
     isRejected: boolean;
+    /** true once the driver finished onboarding and pressed the final submit */
+    applicationSubmitted?: boolean;
     rejectionReason?: string;
     approvedAt?: string;
     status: DriverStatus;

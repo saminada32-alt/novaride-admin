@@ -22,6 +22,7 @@ const STATUS = {
 const APPROVAL = {
     APPROVED: { bg: 'rgba(34,197,94,0.12)', color: '#22c55e' },
     PENDING: { bg: 'rgba(245,158,11,0.12)', color: '#fbbf24' },
+    INCOMPLETE: { bg: 'rgba(148,163,184,0.15)', color: '#94a3b8' },
     REJECTED: { bg: 'rgba(239,68,68,0.12)', color: '#ef4444' },
 };
 
@@ -148,9 +149,12 @@ export default function DriversPage() {
                         </div>
                     ) : (
                         paginated.map(d => {
+                            // Not submitted yet = still filling in the registration: not a request.
+                            const incomplete = !d.isApproved && !d.isRejected && d.applicationSubmitted === false;
                             const apKey =
                                 d.isApproved ? 'APPROVED' :
-                                    d.isRejected ? 'REJECTED' : 'PENDING';
+                                    d.isRejected ? 'REJECTED' :
+                                        incomplete ? 'INCOMPLETE' : 'PENDING';
 
                             const ap = APPROVAL[apKey];
                             const st = STATUS[d.status] || STATUS.offline;
@@ -198,7 +202,9 @@ export default function DriversPage() {
                                         fontSize: 12,
                                         width: 'fit-content'
                                     }}>
-                                        {apKey}
+                                        {apKey === 'INCOMPLETE'
+                                            ? (isAr ? 'لم يكمل التسجيل' : 'Incomplete')
+                                            : apKey}
                                     </span>
 
                                     <span style={{ color: '#fbbf24' }}>
@@ -215,7 +221,7 @@ export default function DriversPage() {
                                     >
                                         <button
                                             onClick={() => approve(d.id)}
-                                            disabled={d.isApproved}
+                                            disabled={d.isApproved || incomplete}
                                             style={{
                                                 flex: 1,
                                                 height: 42,
@@ -227,7 +233,7 @@ export default function DriversPage() {
                                                     : 'rgba(34,197,94,0.25)',
                                                 border: '1px solid rgba(34,197,94,0.4)',
                                                 color: '#22c55e',
-                                                cursor: d.isApproved ? 'not-allowed' : 'pointer'
+                                                cursor: (d.isApproved || incomplete) ? 'not-allowed' : 'pointer'
                                             }}
                                         >
                                             ✔ Approve

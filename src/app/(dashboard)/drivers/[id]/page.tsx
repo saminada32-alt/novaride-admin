@@ -53,7 +53,9 @@ const Status = ({ driver }: { driver: Driver }) => {
         ? { t: 'مقبول', c: '#22c55e', g: 'rgba(34,197,94,0.25)' }
         : driver.isRejected
             ? { t: 'مرفوض', c: '#ef4444', g: 'rgba(239,68,68,0.25)' }
-            : { t: 'قيد المراجعة', c: '#f59e0b', g: 'rgba(245,158,11,0.25)' };
+            : driver.applicationSubmitted === false
+                ? { t: 'لم يكمل التسجيل', c: '#94a3b8', g: 'rgba(148,163,184,0.25)' }
+                : { t: 'قيد المراجعة', c: '#f59e0b', g: 'rgba(245,158,11,0.25)' };
 
     return (
         <div style={{
@@ -312,7 +314,7 @@ export default function DriverDetailPage() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
                     <Status driver={driver} />
-                    {!driver.isApproved && !driver.isRejected && (
+                    {!driver.isApproved && !driver.isRejected && driver.applicationSubmitted !== false && (
                         <button
                             onClick={approveDriver}
                             style={{
