@@ -33,9 +33,22 @@ export default function PayoutsPage() {
 
     useEffect(() => { load(); }, [load]);
 
-    async function approve(id: number) {
+    async function approve(row: any) {
+        // The money is moved by hand in Sham Cash first; the transfer reference is what
+        // ties this request to the real transfer afterwards.
+        const isCash = row.method === 'cash';
+        const reference = isCash
+            ? (confirm(isAr
+                ? `سلِّم ${formatCurrency(row.amount)} نقداً للسائق، ثم اضغط موافق لتأكيد التسليم.`
+                : `Hand ${formatCurrency(row.amount)} in cash to the driver, then confirm.`) ? 'CASH' : '')
+            : (prompt(
+                isAr
+                    ? `حوِّل ${formatCurrency(row.amount)} إلى حساب شام كاش:\n${row.destination ?? '—'}\n\nثم أدخل رقم العملية:`
+                    : `Transfer ${formatCurrency(row.amount)} to Sham Cash account:\n${row.destination ?? '—'}\n\nThen enter the transaction reference:`,
+            ) ?? '').trim();
+        if (!reference) return;
         try {
-            await payoutsApi.approve(id);
+            await payoutsApi.approve(row.id, reference);
             toast.success(isAr ? 'تمت الموافقة' : 'Approved');
             load();
         } catch (e: any) {
@@ -77,7 +90,9 @@ export default function PayoutsPage() {
                                 <th style={{ padding: 10, textAlign: 'left' }}>ID</th>
                                 <th style={{ padding: 10, textAlign: 'left' }}>{isAr ? 'السائق' : 'Driver'}</th>
                                 <th style={{ padding: 10, textAlign: 'left' }}>{isAr ? 'المبلغ' : 'Amount'}</th>
+                                {tab !== 'balances' && <th style={{ padding: 10, textAlign: 'left' }}>{isAr ? 'حساب شام كاش' : 'Sham Cash account'}</th>}
                                 <th style={{ padding: 10, textAlign: 'left' }}>Status</th>
+                                {tab !== 'balances' && <th style={{ padding: 10, textAlign: 'left' }}>{isAr ? 'رقم العملية' : 'Reference'}</th>}
                                 {tab !== 'balances' && <th style={{ padding: 10 }}></th>}
                             </tr>
                         </thead>
@@ -89,10 +104,19 @@ export default function PayoutsPage() {
                                         {r.driverName ?? r.driver?.firstName ?? `Driver #${r.driverId}`}
                                     </td>
                                     <td style={{ padding: 10, color: '#fff' }}>{formatCurrency(r.amount ?? r.balance)}</td>
+                                    {tab !== 'balances' && (
+                                        <td style={{ padding: 10, color: '#d4d4d8', fontFamily: 'monospace', direction: 'ltr' }}>
+                                            {r.method === 'cash' ? (isAr ? 'نقداً' : 'Cash') : (r.destination ?? '—')}
+                                            {r.destinationName ? <div style={{ color: '#71717a', fontFamily: 'inherit' }}>{r.destinationName}</div> : null}
+                                        </td>
+                                    )}
                                     <td style={{ padding: 10, color: '#a1a1aa' }}>{r.status ?? 'balance'}</td>
+                                    {tab !== 'balances' && (
+                                        <td style={{ padding: 10, color: '#a1a1aa' }}>{r.reference ?? (r.rejectNote ? `✕ ${r.rejectNote}` : '')}</td>
+                                    )}
                                     {tab !== 'balances' && r.status === 'PENDING' && (
                                         <td style={{ padding: 10 }}>
-                                            <button onClick={() => approve(r.id)} style={{ marginRight: 8, background: 'rgba(34,197,94,0.15)', border: 'none', color: '#4ade80', padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}>✓</button>
+                                            <button onClick={() => approve(r)} style={{ marginRight: 8, background: 'rgba(34,197,94,0.15)', border: 'none', color: '#4ade80', padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}>✓</button>
                                             <button onClick={() => reject(r.id)} style={{ background: 'rgba(239,68,68,0.15)', border: 'none', color: '#f87171', padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}>✕</button>
                                         </td>
                                     )}

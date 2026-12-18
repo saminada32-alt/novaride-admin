@@ -439,7 +439,7 @@ export const payoutsApi = {
     getReconciliation: () => api.get('/ops/payouts/reconciliation'),
     adjustBalance: (driverId: number, data: { amount: number; reason: string }) =>
         api.post(`/ops/payouts/balances/${driverId}/adjust`, data),
-    approve: (id: number) => api.patch(`/ops/payouts/${id}/approve`),
+    approve: (id: number, reference: string) => api.patch(`/ops/payouts/${id}/approve`, { reference }),
     reject: (id: number, reason?: string) =>
         api.patch(`/ops/payouts/${id}/reject`, { note: reason }),
 };

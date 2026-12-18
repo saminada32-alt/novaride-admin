@@ -26,6 +26,33 @@ type PricingConfig = {
     peakHours: Array<{ start: string; end: string; multiplier: number; label?: string }>;
 };
 
+function Field({ label, value, onChange, hint }: {
+    label: string;
+    value: number | string;
+    onChange: (v: string) => void;
+    hint?: string;
+}) {
+    return (
+        <div style={{ marginBottom: 14 }}>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#71717a', marginBottom: 6 }}>
+                {label.toUpperCase()}
+            </label>
+            <input
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                style={{
+                    width: '100%', height: 40, padding: '0 14px',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: 10, color: '#e4e4e7', fontSize: 13,
+                    boxSizing: 'border-box',
+                }}
+            />
+            {hint && <p style={{ fontSize: 11, color: '#52525b', marginTop: 4 }}>{hint}</p>}
+        </div>
+    );
+}
+
 export default function PricingPage() {
     const { isAr } = useI18n();
     const [config, setConfig] = useState<PricingConfig | null>(null);
@@ -62,7 +89,12 @@ export default function PricingPage() {
         if (!config) return;
         setSaving(true);
         try {
-            await pricingApi.updateConfig(config);
+            // Fields hold what was typed (so "2." survives while typing); numbers go to the API.
+            const payload: Record<string, unknown> = { ...config };
+            for (const [k, val] of Object.entries(payload)) {
+                if (typeof val === 'string' && val.trim() !== '' && Number.isFinite(Number(val))) payload[k] = Number(val);
+            }
+            await pricingApi.updateConfig(payload as PricingConfig);
             toast.success(isAr ? 'تم حفظ الأسعار' : 'Pricing saved');
             load();
         } catch {
@@ -72,37 +104,11 @@ export default function PricingPage() {
         }
     }
 
-    function Field({ label, value, onChange, hint }: {
-        label: string;
-        value: number | string;
-        onChange: (v: string) => void;
-        hint?: string;
-    }) {
-        return (
-            <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#71717a', marginBottom: 6 }}>
-                    {label.toUpperCase()}
-                </label>
-                <input
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    style={{
-                        width: '100%', height: 40, padding: '0 14px',
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        borderRadius: 10, color: '#e4e4e7', fontSize: 13,
-                        boxSizing: 'border-box',
-                    }}
-                />
-                {hint && <p style={{ fontSize: 11, color: '#52525b', marginTop: 4 }}>{hint}</p>}
-            </div>
-        );
-    }
 
     const exampleFare = config
         ? Math.max(
-            config.minimumFare,
-            (config.baseFare + 5 * config.pricePerKm + 12 * config.pricePerMinute) * 1,
+            Number(config.minimumFare) || 0,
+            (Number(config.baseFare) + 5 * Number(config.pricePerKm) + 12 * Number(config.pricePerMinute)) || 0,
         )
         : 0;
 
@@ -137,18 +143,18 @@ export default function PricingPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                                 <Field label={isAr ? 'فتح العداد (ل.س)' : 'Base fare (SYP)'} value={config.baseFare}
-                                    onChange={(v) => setConfig({ ...config, baseFare: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, baseFare: v as unknown as number })} />
                                 <Field label={isAr ? 'سعر الكيلومتر' : 'Price per km'} value={config.pricePerKm}
-                                    onChange={(v) => setConfig({ ...config, pricePerKm: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, pricePerKm: v as unknown as number })} />
                                 <Field label={isAr ? 'سعر الدقيقة' : 'Price per minute'} value={config.pricePerMinute}
-                                    onChange={(v) => setConfig({ ...config, pricePerMinute: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, pricePerMinute: v as unknown as number })} />
                                 <Field label={isAr ? 'الحد الأدنى' : 'Minimum fare'} value={config.minimumFare}
-                                    onChange={(v) => setConfig({ ...config, minimumFare: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, minimumFare: v as unknown as number })} />
                                 <Field label={isAr ? 'تقريب لأقرب' : 'Round to nearest'} value={config.roundingStep}
-                                    onChange={(v) => setConfig({ ...config, roundingStep: Number(v) })}
+                                    onChange={(v) => setConfig({ ...config, roundingStep: v as unknown as number })}
                                     hint={isAr ? 'مثلاً 500 = 12,500 → 12,500' : 'e.g. 500'} />
                                 <Field label={isAr ? 'سرعة متوسطة (كم/س)' : 'Avg speed (km/h)'} value={config.avgSpeedKmh}
-                                    onChange={(v) => setConfig({ ...config, avgSpeedKmh: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, avgSpeedKmh: v as unknown as number })} />
                             </div>
                         </div>
 
@@ -170,11 +176,11 @@ export default function PricingPage() {
                             </label>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
                                 <Field label={isAr ? 'عتبة الطلب' : 'Threshold'} value={config.demandSurgeThreshold}
-                                    onChange={(v) => setConfig({ ...config, demandSurgeThreshold: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, demandSurgeThreshold: v as unknown as number })} />
                                 <Field label={isAr ? 'مضاعف عادي' : 'Multiplier'} value={config.demandSurgeMultiplier}
-                                    onChange={(v) => setConfig({ ...config, demandSurgeMultiplier: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, demandSurgeMultiplier: v as unknown as number })} />
                                 <Field label={isAr ? 'مضاعف عالي' : 'High multiplier'} value={config.demandSurgeHighMultiplier}
-                                    onChange={(v) => setConfig({ ...config, demandSurgeHighMultiplier: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, demandSurgeHighMultiplier: v as unknown as number })} />
                             </div>
                         </div>
 
@@ -189,7 +195,7 @@ export default function PricingPage() {
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
                                 <Field label={isAr ? 'إضافة بين مناطق (%)' : 'Cross-zone surcharge %'}
                                     value={config.crossZoneSurchargePercent ?? 12}
-                                    onChange={(v) => setConfig({ ...config, crossZoneSurchargePercent: Number(v) })} />
+                                    onChange={(v) => setConfig({ ...config, crossZoneSurchargePercent: v as unknown as number })} />
                                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#a1a1aa', fontSize: 13, marginTop: 24 }}>
                                     <input
                                         type="checkbox"
