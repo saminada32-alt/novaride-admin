@@ -56,6 +56,8 @@ export const driversApi = {
     suspend: (id: number, reason?: string) =>
         api.patch(`/drivers/${id}/suspend`, { reason }),
     unsuspend: (id: number) => api.patch(`/drivers/${id}/unsuspend`),
+    setWomenRides: (id: number, enabled: boolean) =>
+        api.patch(`/drivers/${id}/women-rides`, { enabled }),
     approveFull: (id: number) => api.patch(`/drivers/${id}/approve-full`),
 };
 
@@ -299,7 +301,11 @@ export const pricingApi = {
     updateConfig: (data: Record<string, unknown>) =>
         api.patch('/pricing/admin/config', data),
     getZones: () => api.get('/pricing/admin/zones'),
+    updateZone: (id: number, data: Record<string, unknown>) =>
+        api.patch(`/pricing/admin/zones/${id}`, data),
     getSpecialServices: () => api.get('/pricing/special'),
+    updateSpecialService: (serviceType: string, data: Record<string, unknown>) =>
+        api.patch(`/pricing/admin/special/${serviceType}`, data),
     getSurgeMap: () => api.get('/pricing/surge-map'),
 };
 

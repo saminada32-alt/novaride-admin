@@ -113,6 +113,12 @@ const Doc = ({ src, label }: any) => {
     );
 };
 
+const VEHICLE_TYPE_AR: Record<string, string> = {
+    car: 'سيارة', taxi: 'تكسي أصفر', suv: 'جيب', vip: 'VIP', airport: 'سيارة مطار', van: 'فان',
+    microbus: 'مكرو', motorcycle: 'موتور', wheelchair_accessible: 'سيارة مجهزة',
+    water_tanker: 'صهريج مياه', moving_truck: 'نقل عفش', car_wash: 'غسيل سيارات',
+};
+
 export default function DriverDetailPage() {
     const { id } = useParams();
     const router = useRouter();
@@ -241,6 +247,23 @@ export default function DriverDetailPage() {
         }
     }
 
+    const womenRides = (driver as any).womenRidesEnabled === true;
+
+    async function toggleWomenRides() {
+        try {
+            await driversApi.setWomenRides(Number(id), !womenRides);
+            toast.success(
+                !womenRides
+                    ? (isAr ? 'تم تفعيل الرحلات النسائية لهذه السائقة' : 'Women-only rides enabled')
+                    : (isAr ? 'تم إيقاف الرحلات النسائية' : 'Women-only rides disabled'),
+            );
+            const d = await driversApi.getOne(Number(id));
+            setDriver(d.data);
+        } catch (e: any) {
+            toast.error(e.response?.data?.message ?? 'Failed');
+        }
+    }
+
     async function approveDriver() {
         try {
             await approveDriverFull(Number(id));
@@ -331,6 +354,23 @@ export default function DriverDetailPage() {
                             {isAr ? 'قبول السائق' : 'Approve driver'}
                         </button>
                     )}
+                    <button
+                        onClick={toggleWomenRides}
+                        title={isAr ? 'فعّلها فقط بعد التأكد من الهوية أن السائقة امرأة' : 'Enable only after checking the ID that the driver is a woman'}
+                        style={{
+                            background: womenRides ? 'rgba(244,143,177,0.25)' : 'rgba(255,255,255,0.08)',
+                            border: 'none',
+                            color: womenRides ? '#f8bbd0' : '#ccc',
+                            padding: '6px 12px',
+                            borderRadius: 8,
+                            cursor: 'pointer',
+                            fontSize: 12,
+                        }}
+                    >
+                        {womenRides
+                            ? (isAr ? 'الرحلات النسائية: مفعّلة ✓' : 'Women-only rides: ON')
+                            : (isAr ? 'تفعيل الرحلات النسائية' : 'Enable women-only rides')}
+                    </button>
                     {suspendedAt ? (
                         <button
                             onClick={unsuspendDriver}
@@ -460,7 +500,7 @@ export default function DriverDetailPage() {
                         <>
                             <Row label="الماركة" value={vehicle.brand} />
                             <Row label="الموديل" value={vehicle.model} />
-                            <Row label="النوع" value={vehicle.type} />
+                            <Row label="النوع" value={VEHICLE_TYPE_AR[vehicle.type] ?? vehicle.type} />
                             <Row label="سنة الصنع" value={vehicle.manufactureYear} />
                             <Row label="عدد الركاب" value={vehicle.passengerCount} />
                             <Row label="اللوحة" value={vehicle.plateNumber} />
